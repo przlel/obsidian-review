@@ -71,7 +71,9 @@ before the first write in a session.
    proposal, "Looks good — Resolve" under done).
 3. Never edit or delete user messages, never set `resolved` (except for an
    applied accept with `resolveAfterApply: true`), never change
-   `anchor.quote`. Keep the JSON valid, 2-space indented.
+   `anchor.quote`. Keep the JSON valid, 2-space indented. In your final write
+   of the pass set the top-level `"turn"` to `"user"` (hand the review back;
+   it also fixes a forgotten hand-back from an earlier pass).
 4. When an applied change moves the commented lines or renames their heading,
    set `anchor.lineHint` to the new first line and `anchor.section` to the new
    heading path ("A > B") in the same write; keep `anchor.quote` as it was.
@@ -94,6 +96,7 @@ c["thread"].append({"id": "m_" + secrets.token_hex(4), "author": "agent", "kind"
   "at": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.000Z"),
   "text": "<reply>"})
 # c["state"] = "addressed"   # only with kind "done", after applying a change
+d["turn"] = "user"           # hand the review back with the final write
 open(p, "w", encoding="utf-8").write(json.dumps(d, indent=2, ensure_ascii=False) + "\n")
 EOF
 ```
@@ -121,6 +124,22 @@ python3 "<this skill's folder>/tools/open-thread.py" "<full path to note.md>" \
 Tell the user in the conversation: which threads you answered, which changes you
 applied to the note (with line references), which proposals wait for a verdict and
 which questions you opened. The plugin shows the replies without a reload.
+
+## Waiting for the next hand-off (optional loop)
+
+When the user asks you to watch a note, poll the turn flag instead of parsing
+the whole sidecar: line 3 of `<sidecar>` reads `"turn": "agent"` after the user
+clicks "Finish review — hand to agent".
+
+```bash
+while :; do sleep 5
+  head -3 "<sidecar>" | grep -q '"turn": "agent"' && <run Steps 1-6 for this note>
+done
+```
+
+The pass ends by writing `"turn": "user"` (Step 4), so the loop sleeps again on
+its own. When you are invoked normally (copied prompt, "read the review of…"),
+the flag does not gate you: process the review and hand it back the same way.
 
 ## Example
 

@@ -12,6 +12,7 @@ settings.
 ```json
 {
   "version": 1,
+  "turn": "user | agent",
   "note": "projects/plans/Plan-X.md",
   "comments": [
     {
@@ -91,6 +92,20 @@ apply the change. Older files may hold such a message in an
 message without a verdict is discussion. Older files may contain
 `verdict: "discuss"`; treat it as discussion.
 
+## The turn flag
+
+Line 3 of the sidecar holds `"turn": "user"` or `"turn": "agent"`: the whole
+review's hand-off, not any thread's. It lets an agent wait with a cheap poll —
+`head -3 <sidecar> | grep '"turn": "agent"'` — instead of parsing the JSON.
+
+- `"agent"` means the user clicked "Finish review — hand to agent": the agent
+  must run a full pass over the review.
+- A missing key (older files) means `"user"`.
+- Only the plugin's button writes `"agent"`. After finishing **every** pass —
+  started by the flag or by the copied prompt — the agent writes
+  `"turn": "user"` in its final write. The rule is idempotent: a pass that
+  finds no work still hands the flag back, so a forgotten hand-off self-heals.
+
 ## How the agent processes a review
 
 1. Read the note and its `.review.json`. Find each comment's lines by `quote`
@@ -128,6 +143,9 @@ message without a verdict is discussion. Older files may contain
      section renamed and moved far down loses its comment).
    - Keep the JSON valid and 2-space indented; the plugin refuses to overwrite a
      broken file.
+   - Set `turn` to "user" in your last write of the pass. Load the whole
+     object and re-dump it, so the top-level keys (`version`, `turn`, `note`,
+     `comments`) keep their position.
    - Write `anchor.quote`, `prefix` and `suffix` with LF line ends (`\n`), never
      CRLF. Give every comment and message an `id`; the plugin fills in a missing
      one and saves it with its next write.

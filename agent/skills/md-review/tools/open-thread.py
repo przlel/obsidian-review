@@ -104,7 +104,7 @@ def main():
     sidecar = re.sub(r"\.md$", "", note) + ".review.json"
     rel = os.path.relpath(note, root).replace(os.sep, "/")
     d = json.load(open(sidecar, encoding="utf-8")) if os.path.exists(sidecar) \
-        else {"version": 1, "note": rel, "comments": []}
+        else {"version": 1, "turn": "user", "note": rel, "comments": []}
     for c in d["comments"]:
         if c.get("state") != "resolved" and c["anchor"].get("quote") == anchor["quote"] \
                 and c["thread"] and c["thread"][0].get("author") != "user":
