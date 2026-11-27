@@ -1367,7 +1367,8 @@ class ReviewPanel extends ItemView {
           handed ? 'Click to take the review back from the agent' : 'The agent polls the turn flag and starts when it sees "agent"');
         hand.onclick = () => {
           if (handed) { plugin.mutate(path, d => { if (d.turn !== 'agent') return false; d.turn = 'user'; }); return; }
-          if (n && n.mine) new Notice(`${n.mine} thread(s) still wait for you; handing the review to the agent anyway`);
+          const cnt = plugin.index.get(path);
+          if (cnt && cnt.mine) new Notice(`${cnt.mine} thread(s) still wait for you; handing the review to the agent anyway`);
           plugin.mutate(path, d => { if (d.turn === 'agent') return false; d.turn = 'agent'; });
         };
       }
