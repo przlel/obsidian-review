@@ -126,6 +126,13 @@ folder as is. For any other agent, point it to `PROTOCOL.md`: set
 `https://github.com/przlel/obsidian-review/blob/main/agent/skills/md-review/PROTOCOL.md`.
 The plugin then puts the link into every copied prompt.
 
+### Hand the review to the agent
+
+When a note's review is finished, click **Finish review — hand to agent** in the
+panel. The plugin writes `"turn": "agent"` on line 3 of the note's
+`.review.json`, where a waiting agent loop sees it with `head -3` and `grep`,
+runs the review, and hands the flag back as `"turn": "user"`.
+
 ## Your first review
 
 1. Open a note and run the command **Start or stop review of this note**, or click the
