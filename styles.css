@@ -127,6 +127,7 @@ body { --mdr-accent: var(--color-orange, #e07a2f); --mdr-ask: var(--color-blue, 
 .mdr-count { display: inline-flex; align-items: center; gap: 3px; white-space: nowrap; background: var(--mdr-accent); color: var(--text-on-accent); border-radius: 9px; font-size: var(--font-ui-smaller); padding: 0 7px; }
 .mdr-copy { margin-left: auto; transition: transform .08s, background-color .15s; }
 .mdr-copy:active { transform: scale(.94); }
+.mdr-handoff-on { opacity: .7; }
 .mdr-copy.mdr-copied { background: var(--color-green); color: var(--text-on-accent); }
 .mdr-panel-file { padding: 6px 12px 0; color: var(--text-faint); font-size: var(--font-ui-smaller); word-break: break-all; }
 .mdr-filters { display: flex; flex-wrap: wrap; gap: 4px; padding: 8px 12px; }

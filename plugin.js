@@ -1357,6 +1357,20 @@ class ReviewPanel extends ItemView {
       const copy = this.headItem(head, 'button', 'mdr-btn mdr-copy' + (copied ? ' mdr-copied' : ''), copied ? 'check' : 'clipboard-copy',
         copied ? 'Copied' : 'Copy prompt', 'Copy the prompt for the agent');
       copy.onclick = () => plugin.copyPrompt();
+      // Hand-off button: writes the top-level turn flag (line 3 of the sidecar)
+      // that an agent loop polls. The agent's final write hands it back.
+      if (path && data) {
+        const handed = data.turn === 'agent';
+        const hand = this.headItem(head, 'button', 'mdr-btn mdr-handoff' + (handed ? ' mdr-handoff-on' : ''),
+          handed ? 'undo-2' : 'send',
+          handed ? 'Waiting for agent' : 'Finish review — hand to agent',
+          handed ? 'Click to take the review back from the agent' : 'The agent polls the turn flag and starts when it sees "agent"');
+        hand.onclick = () => {
+          if (handed) { plugin.mutate(path, d => { if (d.turn !== 'agent') return false; d.turn = 'user'; }); return; }
+          if (n && n.mine) new Notice(`${n.mine} thread(s) still wait for you; handing the review to the agent anyway`);
+          plugin.mutate(path, d => { if (d.turn === 'agent') return false; d.turn = 'agent'; });
+        };
+      }
     }
     if (!plugin.settings.onboarded) this.renderWelcome(root);
     if (!path) { root.createDiv({ cls: 'mdr-hint', text: 'Open a note to see its review.' }); return; }
