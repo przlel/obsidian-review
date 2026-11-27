@@ -145,7 +145,9 @@ review's hand-off, not any thread's. It lets an agent wait with a cheap poll —
      broken file.
    - Set `turn` to "user" in your last write of the pass. Load the whole
      object and re-dump it, so the top-level keys (`version`, `turn`, `note`,
-     `comments`) keep their position.
+     `comments`) keep their position. When the loaded file has no `turn` key
+     yet, rebuild the object inserting `turn` right after `version` — a plain
+     assignment would append it at the end of the file, off line 3.
    - Write `anchor.quote`, `prefix` and `suffix` with LF line ends (`\n`), never
      CRLF. Give every comment and message an `id`; the plugin fills in a missing
      one and saves it with its next write.
