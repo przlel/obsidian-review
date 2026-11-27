@@ -1455,4 +1455,4 @@ class ReviewSettingTab extends PluginSettingTab {
 module.exports = MdReviewPlugin;
 module.exports.default = MdReviewPlugin;
 // Pure helpers, exported for the Node tests in test/core.test.js.
-module.exports.core = { lastAgentId, resolveAnchor, blockEnd, resolveAll, headingPaths, buildAnchor, countOpen, isUnread, needsVerdict, needsCheck, turnOf, agentKind, startedByAgent, lastVerdict, pendingApply, nextStep, normalizeData, diffParts, sidecarPath, assetsDir, imageExt, assetName };
+module.exports.core = { lastAgentId, resolveAnchor, blockEnd, resolveAll, headingPaths, buildAnchor, countOpen, isUnread, needsVerdict, needsCheck, turnOf, agentKind, startedByAgent, lastVerdict, pendingApply, nextStep, normalizeData, emptyData, diffParts, sidecarPath, assetsDir, imageExt, assetName };

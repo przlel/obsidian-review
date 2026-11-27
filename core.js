@@ -36,7 +36,7 @@ function assetName(date, ext, suffix) {
   const day = `${date.getFullYear()}-${p(date.getMonth() + 1)}-${p(date.getDate())}`;
   return `${day} ${p(date.getHours())}-${p(date.getMinutes())}-${p(date.getSeconds())} ${suffix}.${ext}`;
 }
-function emptyData(notePath) { return { version: 1, note: notePath, comments: [] }; }
+function emptyData(notePath) { return { version: 1, turn: 'user', note: notePath, comments: [] }; }
 function timeOf(iso) { const t = Date.parse(iso || ''); return isNaN(t) ? 0 : t; }
 
 // Short stable hash (djb2, base 36) for ids derived from content.
@@ -71,7 +71,10 @@ function normalizeData(data, notePath) {
       m.text = m.text || '';
     });
   });
-  return data;
+  // Top level rebuilt in a fixed order: `turn` must land on line 3 of the
+  // file so an agent can poll it with head+grep without parsing the JSON.
+  const { version, note, comments, turn, ...rest } = data;
+  return Object.assign({ version: version || 1, turn: turn === 'agent' ? 'agent' : 'user', note: note || notePath, comments }, rest);
 }
 
 // Heading path ("A > B > C") for every line; fenced code blocks are skipped.

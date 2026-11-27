@@ -8,7 +8,7 @@ const stub = { Plugin: class {}, ItemView: class {}, PluginSettingTab: class {},
 const orig = Module._load;
 Module._load = function (req, ...rest) { return ['obsidian', '@codemirror/state', '@codemirror/view'].includes(req) ? stub : orig.call(this, req, ...rest); };
 const main = require(path.join(__dirname, '../dist/main.js'));
-const { resolveAnchor, headingPaths, buildAnchor, countOpen, isUnread, needsVerdict, needsCheck, turnOf, startedByAgent, lastVerdict, pendingApply, nextStep, normalizeData, diffParts, sidecarPath, assetsDir, imageExt, assetName, blockEnd, lastAgentId } = main.core;
+const { resolveAnchor, headingPaths, buildAnchor, countOpen, isUnread, needsVerdict, needsCheck, turnOf, startedByAgent, lastVerdict, pendingApply, nextStep, normalizeData, emptyData, diffParts, sidecarPath, assetsDir, imageExt, assetName, blockEnd, lastAgentId } = main.core;
 
 const doc = [
   '# Plan', '', '## 1. Goal', 'Alpha line one.', 'Alpha line two.', '',
@@ -221,5 +221,25 @@ t('last agent message id for the verdict check', () => {
   assert.strictEqual(lastAgentId({ thread: [{ id: 'm1', author: 'user' }] }), '');
   assert.strictEqual(lastAgentId({ thread: [{ id: 'm1', author: 'user' }, { id: 'm2', author: 'agent' }, { id: 'm3', author: 'user' }] }), 'm2');
   assert.strictEqual(lastAgentId({ thread: [{ id: 'm2', author: 'claude' }, { id: 'm4', author: 'agent' }] }), 'm4');
+});
+t('turn: legacy sidecar gets user as the third key', () => {
+  const d = normalizeData({ version: 1, note: 'a.md', comments: [] }, 'a.md');
+  assert.deepStrictEqual(Object.keys(d), ['version', 'turn', 'note', 'comments']);
+  assert.strictEqual(d.turn, 'user');
+  assert.strictEqual(JSON.stringify(d, null, 2).split('\n')[2], '  "turn": "user",');
+});
+t('turn: invalid values normalize to user, agent survives', () => {
+  assert.strictEqual(normalizeData({ turn: 'banana' }, 'a.md').turn, 'user');
+  assert.strictEqual(normalizeData({ turn: 'agent' }, 'a.md').turn, 'agent');
+  assert.strictEqual(normalizeData({ turn: null }, 'a.md').turn, 'user');
+});
+t('turn: extra top-level keys are preserved after comments', () => {
+  const d = normalizeData({ version: 1, note: 'a.md', extra: 7, turn: 'agent', comments: [] }, 'a.md');
+  assert.strictEqual(d.extra, 7);
+  assert.strictEqual(d.turn, 'agent');
+  assert.deepStrictEqual(Object.keys(d), ['version', 'turn', 'note', 'comments', 'extra']);
+});
+t('emptyData puts turn on line 3', () => {
+  assert.strictEqual(JSON.stringify(emptyData('a.md'), null, 2).split('\n')[2], '  "turn": "user",');
 });
 console.log(`${passed} tests passed`);
