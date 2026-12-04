@@ -403,6 +403,70 @@ function nextStep(c, agent) {
   if (agentKind(c) === 'question') return `Question from ${agent} — answer it`;
   return 'Answered — reply or resolve';
 }
+// ---------- quick replies ----------
+// A quick reply is a user-defined message sent with one click under a thread.
+// The agent reads it as a normal user message; `quickReply` on the message
+// only records the label. `on` lists the kinds of agent message that show it.
+const QR_KINDS = ['question', 'proposal', 'answer', 'done'];
+const DEFAULT_QUICK_REPLIES = [
+  { label: 'Need more context',
+    text: "I don't understand this yet. Explain it again with more context: what you mean, why it matters here, and one or two concrete examples, ideally from this note.",
+    verdict: '', on: ['question', 'proposal', 'answer'], resolve: false },
+  { label: 'Give options',
+    text: 'Give me 2–3 concrete options. For each, show an example of what it looks like and name its trade-off. Then say which one you recommend and why.',
+    verdict: '', on: ['question', 'proposal', 'answer'], resolve: false },
+  { label: 'Why?',
+    text: 'Why? Give the reason behind this and where it comes from: a line of this note, another note or source, or your own assumption. Say which.',
+    verdict: '', on: ['question', 'proposal', 'answer', 'done'], resolve: false },
+];
+// Settings in any shape become a clean list; a missing list becomes the
+// defaults, an empty list stays empty (the user deleted them all).
+function normalizeQuickReplies(list) {
+  if (!Array.isArray(list)) list = DEFAULT_QUICK_REPLIES;
+  return list.filter(q => q && typeof q === 'object').map(q => ({
+    label: typeof q.label === 'string' ? q.label : '',
+    text: typeof q.text === 'string' ? q.text : '',
+    verdict: q.verdict === 'accept' || q.verdict === 'reject' ? q.verdict : '',
+    on: Array.isArray(q.on) ? QR_KINDS.filter(k => q.on.includes(k)) : ['question', 'proposal', 'answer'],
+    resolve: !!q.resolve,
+  }));
+}
+// Restore defaults: each default comes back with its original text, in
+// place when its label is still in the list, else at the top. The user's own
+// quick replies stay.
+function restoreDefaultQuickReplies(list) {
+  const fresh = normalizeQuickReplies(undefined), out = list.slice();
+  const missing = [];
+  for (const d of fresh) {
+    const i = out.findIndex(q => q.label.trim() === d.label);
+    if (i >= 0) out[i] = d; else missing.push(d);
+  }
+  return missing.concat(out);
+}
+// The kind of agent message the user answers now, or null when it is not the
+// user's turn. A thread the agent marked done counts as 'done'.
+function quickReplyKind(c) {
+  if (turnOf(c) !== 'you') return null;
+  if (needsCheck(c)) return 'done';
+  return agentKind(c);
+}
+// The quick replies a thread offers. A verdict answers a proposal only.
+function quickRepliesFor(list, c) {
+  const kind = quickReplyKind(c);
+  if (!kind) return [];
+  return list.filter(q => q.label.trim() && q.text.trim() && q.on.includes(kind) && (!q.verdict || kind === 'proposal'));
+}
+// The quick reply text first, then what the user typed in the box.
+function quickReplyText(text, draft) {
+  const d = (draft || '').trim();
+  return d ? text.trim() + '\n\n' + d : text.trim();
+}
+// The user's quick reply that nothing has answered yet: the last message of
+// the thread. Undo removes it.
+function undoableQuickReply(c) {
+  const last = c.thread[c.thread.length - 1];
+  return last && !isAgent(last) && last.quickReply ? last : null;
+}
 function isUnread(c) {
   const i = lastAgentIndex(c);
   return i >= 0 && timeOf(c.thread[i].at) > timeOf(c.readAt);

@@ -253,3 +253,25 @@ body { --mdr-accent: var(--color-orange, #e07a2f); --mdr-ask: var(--color-blue, 
 .mdr-steps li { margin: 2px 0; }
 .mdr-setting-wide { width: 100%; min-width: 280px; font-family: var(--font-monospace); font-size: var(--font-ui-smaller); }
 .mdr-wrap:focus { outline: none; }
+
+/* Quick replies: dashed chips left of Send / Resolve; Send and Resolve wrap together. */
+.mdr-right { display: inline-flex; gap: 6px; align-items: center; margin-left: auto; flex: none; }
+.mdr-sep { width: 1px; align-self: stretch; background: var(--background-modifier-border); margin: 2px 2px; }
+.mdr-thread .mdr-qr { display: inline-flex; align-items: center; gap: 4px; height: auto; padding: 1px 9px; border-radius: 10px; box-shadow: none;
+  border: 1px dashed color-mix(in srgb, var(--mdr-accent) 55%, var(--background-modifier-border)); background: transparent;
+  font-size: var(--font-ui-smaller); color: var(--text-muted); white-space: nowrap; cursor: pointer; }
+.mdr-thread .mdr-qr:hover { border-style: solid; color: var(--text-normal); background: color-mix(in srgb, var(--mdr-accent) 8%, transparent); }
+.mdr-qr-icon { color: var(--mdr-accent); }
+.mdr-qr-v-accept { color: var(--color-green); font-weight: 700; }
+.mdr-qr-v-reject { color: var(--color-red); font-weight: 700; }
+.mdr-qr-tag { color: var(--text-muted); border-style: dashed; font-weight: 400; }
+.mdr-undo { font-weight: 400; }
+/* Settings cards */
+.mdr-qr-card { border: 1px solid var(--background-modifier-border); border-radius: var(--radius-m); padding: 8px 10px; margin: 8px 0; }
+.mdr-qr-card-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 4px 0; font-size: var(--font-ui-small); }
+.mdr-qr-card .mdr-qr-label { flex: 1; font-weight: 600; }
+.mdr-qr-card .mdr-qr-text { width: 100%; resize: vertical; }
+.mdr-qr-key { width: 80px; color: var(--text-muted); }
+.mdr-qr-kind { display: inline-flex; align-items: center; gap: 3px; }
+.mdr-qr-kind.is-off { opacity: .4; }
+.mdr-qr-warn { font-size: var(--font-ui-smaller); color: var(--text-warning, var(--color-orange)); }

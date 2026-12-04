@@ -242,4 +242,59 @@ t('turn: extra top-level keys are preserved after comments', () => {
 t('emptyData puts turn on line 3', () => {
   assert.strictEqual(JSON.stringify(emptyData('a.md'), null, 2).split('\n')[2], '  "turn": "user",');
 });
+// ---------- quick replies ----------
+{
+  const { DEFAULT_QUICK_REPLIES, normalizeQuickReplies, restoreDefaultQuickReplies, quickReplyKind, quickRepliesFor, quickReplyText, undoableQuickReply } = main.core;
+  const th = (msgs, state = 'open') => ({ id: 'c', state, thread: msgs });
+  const ag = kind => ({ author: 'claude', kind, text: 'x' });
+  const me = (extra = {}) => ({ author: 'user', text: 'y', ...extra });
+  const QR = normalizeQuickReplies([
+    { label: 'More', text: 'Explain', on: ['question', 'proposal', 'answer'] },
+    { label: 'Ok+', text: 'Apply and update', verdict: 'accept', on: ['question', 'proposal'] },
+    { label: 'Check', text: 'Verify', on: ['done'], resolve: true },
+    { label: '', text: 'no label', on: ['question'] },
+  ]);
+  t('quick replies: missing settings become the defaults, an empty list stays empty', () => {
+    assert.deepStrictEqual(normalizeQuickReplies(undefined).map(q => q.label), DEFAULT_QUICK_REPLIES.map(q => q.label));
+    assert.deepStrictEqual(normalizeQuickReplies([]), []);
+    assert.notStrictEqual(normalizeQuickReplies(undefined)[0], DEFAULT_QUICK_REPLIES[0]);
+  });
+  t('quick replies: restore defaults keeps own ones and resets edited defaults', () => {
+    const own = { label: 'Mine', text: 't', verdict: '', on: ['answer'], resolve: false };
+    const edited = { ...normalizeQuickReplies(undefined)[1], text: 'changed' };
+    const out = restoreDefaultQuickReplies([own, edited]);
+    assert.deepStrictEqual(out.map(q => q.label), ['Need more context', 'Why?', 'Mine', 'Give options']);
+    assert.strictEqual(out[3].text, DEFAULT_QUICK_REPLIES[1].text);
+  });
+  t('quick replies: normalize drops bad fields', () => {
+    const [q] = normalizeQuickReplies([{ label: 3, verdict: 'maybe', on: ['question', 'banana'], resolve: 'yes' }]);
+    assert.deepStrictEqual(q, { label: '', text: '', verdict: '', on: ['question'], resolve: true });
+  });
+  t('quick replies: kind follows the agent message and the turn', () => {
+    assert.strictEqual(quickReplyKind(th([ag('question')])), 'question');
+    assert.strictEqual(quickReplyKind(th([me(), ag('proposal')])), 'proposal');
+    assert.strictEqual(quickReplyKind(th([me(), ag('answer')], 'addressed')), 'done');
+    assert.strictEqual(quickReplyKind(th([me(), ag('done')])), 'done');
+    assert.strictEqual(quickReplyKind(th([me()])), null);
+    assert.strictEqual(quickReplyKind(th([ag('question')], 'resolved')), null);
+  });
+  t('quick replies: a thread offers the matching ones; a verdict only under a proposal', () => {
+    const labels = c => quickRepliesFor(QR, c).map(q => q.label);
+    assert.deepStrictEqual(labels(th([ag('question')])), ['More']);
+    assert.deepStrictEqual(labels(th([me(), ag('proposal')])), ['More', 'Ok+']);
+    assert.deepStrictEqual(labels(th([me(), ag('done')])), ['Check']);
+    assert.deepStrictEqual(labels(th([me()])), []);
+  });
+  t('quick replies: text first, then the typed draft', () => {
+    assert.strictEqual(quickReplyText('Explain', '  which part?\n'), 'Explain\n\nwhich part?');
+    assert.strictEqual(quickReplyText('Explain', '   '), 'Explain');
+  });
+  t('quick replies: undo only while the quick reply is the last message', () => {
+    const q = me({ quickReply: 'More' });
+    assert.strictEqual(undoableQuickReply(th([ag('question'), q])), q);
+    assert.strictEqual(undoableQuickReply(th([ag('question'), q], 'resolved')), q);
+    assert.strictEqual(undoableQuickReply(th([ag('question'), q, ag('answer')])), null);
+    assert.strictEqual(undoableQuickReply(th([ag('question'), me()])), null);
+  });
+}
 console.log(`${passed} tests passed`);

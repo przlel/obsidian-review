@@ -30,7 +30,8 @@ settings.
       "thread": [
         { "id": "m_…", "author": "user", "at": "…Z", "text": "question" },
         { "id": "m_…", "author": "agent", "kind": "proposal | answer | done | question", "at": "…Z", "text": "reply" },
-        { "id": "m_…", "author": "user", "at": "…Z", "text": "optional comment", "verdict": "accept | reject", "resolveAfterApply": true }
+        { "id": "m_…", "author": "user", "at": "…Z", "text": "optional comment", "verdict": "accept | reject", "resolveAfterApply": true },
+        { "id": "m_…", "author": "user", "at": "…Z", "text": "full text of a quick reply", "quickReply": "Need more context" }
       ]
     }
   ]
@@ -91,6 +92,12 @@ apply the change. Older files may hold such a message in an
 `open` thread. A user
 message without a verdict is discussion. Older files may contain
 `verdict: "discuss"`; treat it as discussion.
+
+Quick replies: the user can send a predefined message with one click. Such a
+message carries `quickReply` with the button label, for display only. Treat it
+as any user message: `text` holds the full request, and `verdict` is set when the
+quick reply is an Accept or Reject. The user can undo a quick reply until it gets
+an answer, so the message can disappear from the file.
 
 ## The turn flag
 
