@@ -701,19 +701,24 @@ class MdReviewPlugin extends Plugin {
 
   // ---------- actions ----------
   // The composer and its text stay until the comment is saved.
-  async addComment(view, comp, text) {
+  // A quick reply (quickReply = its label) can open the thread; ui.undo keeps
+  // the text the user had typed, as in reply().
+  async addComment(view, comp, text, quickReply) {
     if (comp.gone) { new Notice('md-review: the commented lines were deleted, so the comment is not saved. Your text stays in the box; close it and comment again.'); return; }
     const doc = view.state.doc, lines = doc.toString().split('\n');
     const paths = headingPaths(lines);
     const start = comp.from != null ? doc.lineAt(Math.min(comp.from, doc.length)).number : comp.start;
     const end = Math.max(start, comp.to != null ? doc.lineAt(Math.min(comp.to, doc.length)).number : comp.end);
     const at = nowIso();
+    const msg = { id: newId('m_'), author: 'user', at, text };
+    if (quickReply) msg.quickReply = quickReply;
     const ok = await this.mutate(comp.path, d => { d.comments.push({
       id: newId('c_'), createdAt: at, state: 'open', readAt: at,
       anchor: buildAnchor(lines, paths, start, end, comp.selection),
-      thread: [{ id: newId('m_'), author: 'user', at, text }]
+      thread: [msg]
     }); });
     if (!ok) return;
+    if (quickReply) { const draft = this.ui.drafts['new:' + comp.path]; this.ui.undo[msg.id] = { state: 'open', draft: draft && draft.trim() ? draft : '' }; }
     delete this.ui.drafts['new:' + comp.path];
     if (this.ui.composer === comp) this.ui.composer = null;
     try { view.dispatch({ selection: { anchor: view.state.selection.main.head } }); } catch (e) { /* view gone */ }
@@ -811,18 +816,23 @@ class MdReviewPlugin extends Plugin {
   // Undo a quick reply: the message goes, the thread gets back its state and
   // the reply box the text the user had typed. Without a memo (after a
   // reload) a resolved thread reopens and an open one stays open.
+  // A quick reply that opened the thread takes the whole thread with it; the
+  // typed text goes back to the new comment box of the note.
   async undoQuickReply(path, id, msgId) {
     const memo = this.ui.undo[msgId];
-    const putBack = memo && memo.draft && !(this.ui.drafts[id] || '').trim();
-    if (putBack) this.ui.drafts[id] = memo.draft;
+    const c0 = this.find(this.data(path) || { comments: [] }, id);
+    const draftKey = c0 && c0.thread.length === 1 ? 'new:' + path : id;
+    const putBack = memo && memo.draft && !(this.ui.drafts[draftKey] || '').trim();
+    if (putBack) this.ui.drafts[draftKey] = memo.draft;
     const ok = await this.mutate(path, d => {
       const c = this.find(d, id); if (!c) return false;
       const m = undoableQuickReply(c); if (!m || m.id !== msgId) return false;
+      if (c.thread.length === 1) { d.comments = d.comments.filter(x => x.id !== id); return; }
       c.thread.pop();
       c.state = memo ? memo.state : c.state === 'resolved' ? 'open' : c.state;
     });
     if (!ok) {
-      if (putBack) delete this.ui.drafts[id];
+      if (putBack) delete this.ui.drafts[draftKey];
       new Notice(`md-review: the quick reply is no longer the last message; edit or delete it instead.`);
       return;
     }
@@ -921,7 +931,7 @@ class MdReviewPlugin extends Plugin {
         who.appendChild(el('span', 'mdr-chip mdr-qr-tag', '⚡ ' + m.quickReply));
         if (this.settings.agentMode && undoableQuickReply(c) === m && this.ui.editing !== m.id) {
           const undo = el('span', 'mdr-link mdr-undo', '↶ Undo');
-          undo.title = `Remove this quick reply before ${agent} reads it`;
+          undo.title = idx === 0 ? `Remove this comment before ${agent} reads it` : `Remove this quick reply before ${agent} reads it`;
           undo.onclick = () => this.undoQuickReply(path, c.id, m.id);
           who.appendChild(undo);
         }
@@ -1090,6 +1100,31 @@ class MdReviewPlugin extends Plugin {
     return el('span', 'mdr-chip mdr-turn-' + t, t === 'you' ? 'Your turn' : t === 'agent' ? `${this.agentName()}'s turn` : 'Resolved');
   }
 
+  // Quick reply buttons: up to QR_SHOWN chips, the rest in a "⋯" menu.
+  // resolves = false where a quick reply cannot resolve (the new comment box).
+  quickReplyChips(qrs, send, resolves) {
+    const chips = qrs.slice(0, QR_SHOWN).map(q => {
+      const b = el('button', 'mdr-qr');
+      b.append(el('span', 'mdr-qr-icon', '⚡'));
+      if (q.verdict) b.append(el('span', 'mdr-qr-v-' + q.verdict, q.verdict === 'accept' ? '✓' : '✗'));
+      b.append(document.createTextNode(q.label.trim()));
+      b.title = (q.verdict ? (q.verdict === 'accept' ? '✓ Accept: ' : '✗ Reject: ') : 'Sends: ') + q.text.trim()
+        + '\nText typed in the box goes below it.' + (resolves && q.resolve ? '\nThen resolves the thread.' : '');
+      b.onclick = () => send(q);
+      return b;
+    });
+    if (qrs.length > QR_SHOWN) {
+      const more = el('button', 'mdr-qr', '⋯ ' + (qrs.length - QR_SHOWN));
+      more.title = 'More quick replies';
+      more.onclick = e => {
+        const menu = new obsidian.Menu();
+        for (const q of qrs.slice(QR_SHOWN)) menu.addItem(i => i.setTitle((q.verdict ? (q.verdict === 'accept' ? '✓ ' : '✗ ') : '⚡ ') + q.label.trim()).onClick(() => send(q)));
+        menu.showAtMouseEvent(e);
+      };
+      chips.push(more);
+    }
+    return chips;
+  }
   // Reply box. Under a proposal it carries the Accept / Reject flags. Send (or
   // Enter) commits. The Resolve button next to Send becomes "Send & Resolve"
   // (or Cmd/Ctrl+Enter) once there is something to send.
@@ -1131,33 +1166,14 @@ class MdReviewPlugin extends Plugin {
       if (!canSend()) { this.setResolved(path, c.id, true); return; }
       this.reply(path, c.id, ta.value.trim(), verdictMode ? this.ui.flags[c.id] : undefined, true, seen);
     };
-    // Quick replies: up to QR_SHOWN chips, the rest in a "⋯" menu. A click
-    // sends at once; the text typed in the box goes along under it.
+    // Quick replies: a click sends at once; the text typed in the box goes
+    // along under it.
     const qrs = agentOn ? quickRepliesFor(this.settings.quickReplies, c) : [];
     const sendQr = q => {
       const v = q.verdict && verdictMode ? q.verdict : undefined;
       this.reply(path, c.id, quickReplyText(q.text, ta.value), v, q.resolve, seen, q.label.trim());
     };
-    const qrChips = qrs.slice(0, QR_SHOWN).map(q => {
-      const b = el('button', 'mdr-qr');
-      b.append(el('span', 'mdr-qr-icon', '⚡'));
-      if (q.verdict) b.append(el('span', 'mdr-qr-v-' + q.verdict, q.verdict === 'accept' ? '✓' : '✗'));
-      b.append(document.createTextNode(q.label.trim()));
-      b.title = (q.verdict ? (q.verdict === 'accept' ? '✓ Accept: ' : '✗ Reject: ') : 'Sends: ') + q.text.trim()
-        + '\nText typed in the box goes below it.' + (q.resolve ? '\nThen resolves the thread.' : '');
-      b.onclick = () => sendQr(q);
-      return b;
-    });
-    if (qrs.length > QR_SHOWN) {
-      const more = el('button', 'mdr-qr', '⋯ ' + (qrs.length - QR_SHOWN));
-      more.title = 'More quick replies';
-      more.onclick = e => {
-        const menu = new obsidian.Menu();
-        for (const q of qrs.slice(QR_SHOWN)) menu.addItem(i => i.setTitle((q.verdict ? (q.verdict === 'accept' ? '✓ ' : '✗ ') : '⚡ ') + q.label.trim()).onClick(() => sendQr(q)));
-        menu.showAtMouseEvent(e);
-      };
-      qrChips.push(more);
-    }
+    const qrChips = this.quickReplyChips(qrs, sendQr, true);
     // Send and Resolve (with the verdict summary) wrap as one group.
     const right = el('span', 'mdr-right');
     if (verdictMode) {
@@ -1219,7 +1235,16 @@ class MdReviewPlugin extends Plugin {
     cancel.onclick = () => { delete this.ui.drafts[draftKey]; this.closeComposer(view); };
     ta.onkeydown = e => { if (e.isComposing) return; if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); go(); } if (e.key === 'Escape') { e.preventDefault(); this.closeComposer(view); } };
     foot.append(hint, el('span', 'mdr-spacer'), cancel, submit);
-    box.append(ta, foot);
+    box.append(ta);
+    // Quick replies: a click saves the comment at once, with the typed text
+    // under the quick reply text. The thread stays open, whatever `resolve` says.
+    const qrs = this.settings.agentMode ? quickRepliesForNew(this.settings.quickReplies) : [];
+    if (qrs.length) {
+      const qrRow = el('div', 'mdr-row mdr-composer-qr');
+      qrRow.append(...this.quickReplyChips(qrs, q => this.addComment(view, comp, quickReplyText(q.text, ta.value), q.label.trim()), false));
+      box.append(qrRow);
+    }
+    box.append(foot);
     return box;
   }
 
@@ -1549,7 +1574,7 @@ class ReviewSettingTab extends PluginSettingTab {
     const save = async redraw => { await plugin.saveData(plugin.settings); if (redraw) plugin.refreshEditors(); };
     const again = async () => { await save(true); this.display(); };
     new Setting(containerEl).setName('Quick replies').setHeading()
-      .setDesc(`One-click replies under a thread that waits for you. ${plugin.agentName()} gets the text as a normal message; text typed in the box goes below it. A verdict makes it an Accept or Reject with this text as the comment, so it shows only under proposals. ↶ Undo on the sent message takes it back.`);
+      .setDesc(`One-click replies under a thread that waits for you. ${plugin.agentName()} gets the text as a normal message; text typed in the box goes below it. A verdict makes it an Accept or Reject with this text as the comment, so it shows only under proposals. The new comment box offers every quick reply without a verdict and never resolves. ↶ Undo on the sent message takes it back.`);
     list.forEach((q, i) => {
       const card = containerEl.createDiv({ cls: 'mdr-qr-card' });
       const top = card.createDiv({ cls: 'mdr-qr-card-row' });
@@ -1598,4 +1623,4 @@ class ReviewSettingTab extends PluginSettingTab {
 module.exports = MdReviewPlugin;
 module.exports.default = MdReviewPlugin;
 // Pure helpers, exported for the Node tests in test/core.test.js.
-module.exports.core = { DEFAULT_QUICK_REPLIES, normalizeQuickReplies, restoreDefaultQuickReplies, quickReplyKind, quickRepliesFor, quickReplyText, undoableQuickReply, lastAgentId, resolveAnchor, blockEnd, resolveAll, headingPaths, buildAnchor, countOpen, isUnread, needsVerdict, needsCheck, turnOf, agentKind, startedByAgent, lastVerdict, pendingApply, nextStep, normalizeData, emptyData, diffParts, sidecarPath, assetsDir, imageExt, assetName };
+module.exports.core = { DEFAULT_QUICK_REPLIES, normalizeQuickReplies, restoreDefaultQuickReplies, quickReplyKind, quickRepliesFor, quickRepliesForNew, quickReplyText, undoableQuickReply, lastAgentId, resolveAnchor, blockEnd, resolveAll, headingPaths, buildAnchor, countOpen, isUnread, needsVerdict, needsCheck, turnOf, agentKind, startedByAgent, lastVerdict, pendingApply, nextStep, normalizeData, emptyData, diffParts, sidecarPath, assetsDir, imageExt, assetName };

@@ -238,7 +238,7 @@ t('emptyData puts turn on line 3', () => {
 });
 // ---------- quick replies ----------
 {
-  const { DEFAULT_QUICK_REPLIES, normalizeQuickReplies, restoreDefaultQuickReplies, quickReplyKind, quickRepliesFor, quickReplyText, undoableQuickReply } = main.core;
+  const { DEFAULT_QUICK_REPLIES, normalizeQuickReplies, restoreDefaultQuickReplies, quickReplyKind, quickRepliesFor, quickRepliesForNew, quickReplyText, undoableQuickReply } = main.core;
   const th = (msgs, state = 'open') => ({ id: 'c', state, thread: msgs });
   const ag = kind => ({ author: 'claude', kind, text: 'x' });
   const me = (extra = {}) => ({ author: 'user', text: 'y', ...extra });
@@ -278,6 +278,9 @@ t('emptyData puts turn on line 3', () => {
     assert.deepStrictEqual(labels(th([me(), ag('proposal')])), ['More', 'Ok+']);
     assert.deepStrictEqual(labels(th([me(), ag('done')])), ['Check']);
     assert.deepStrictEqual(labels(th([me()])), []);
+  });
+  t('quick replies: a new comment offers the ones without a verdict, whatever they show under', () => {
+    assert.deepStrictEqual(quickRepliesForNew(QR).map(q => q.label), ['More', 'Check']);
   });
   t('quick replies: text first, then the typed draft', () => {
     assert.strictEqual(quickReplyText('Explain', '  which part?\n'), 'Explain\n\nwhich part?');

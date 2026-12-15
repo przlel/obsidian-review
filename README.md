@@ -34,8 +34,8 @@ leave your vault unless your agent sends them somewhere.
 - Proposals with Accept / Reject, and **Send & Resolve** for "apply it, I trust you".
 - Quote replies: answer single points of a long agent message with the **❝ quote** button.
 - Quick replies: one-click answers such as **Need more context**, **Give options** or **Why?**
-  under a thread that waits for you. Define your own in the settings; **↶ Undo**
-  takes a sent one back until the agent answers.
+  under a thread that waits for you, and in the new comment box. Define your own in the
+  settings; **↶ Undo** takes a sent one back until the agent answers.
 - Threads opened by the agent itself, when it needs your decision on a line.
 - Comments survive edits: when the commented lines move, the thread follows them; when
   the text changes, the thread shows the old and the new text as a diff.

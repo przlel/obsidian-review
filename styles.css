@@ -261,6 +261,7 @@ body { --mdr-accent: var(--color-orange, #e07a2f); --mdr-ask: var(--color-blue, 
   border: 1px dashed color-mix(in srgb, var(--mdr-accent) 55%, var(--background-modifier-border)); background: transparent;
   font-size: var(--font-ui-smaller); color: var(--text-muted); white-space: nowrap; cursor: pointer; }
 .mdr-thread .mdr-qr:hover { border-style: solid; color: var(--text-normal); background: color-mix(in srgb, var(--mdr-accent) 8%, transparent); }
+.mdr-composer-qr { padding-bottom: 0; }
 .mdr-qr-icon { color: var(--mdr-accent); }
 .mdr-qr-v-accept { color: var(--color-green); font-weight: 700; }
 .mdr-qr-v-reject { color: var(--color-red); font-weight: 700; }

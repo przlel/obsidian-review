@@ -456,13 +456,18 @@ function quickRepliesFor(list, c) {
   if (!kind) return [];
   return list.filter(q => q.label.trim() && q.text.trim() && q.on.includes(kind) && (!q.verdict || kind === 'proposal'));
 }
+// The quick replies the new comment box offers. No agent message exists yet,
+// so `on` does not apply; a verdict needs a proposal, so those stay out.
+function quickRepliesForNew(list) {
+  return list.filter(q => q.label.trim() && q.text.trim() && !q.verdict);
+}
 // The quick reply text first, then what the user typed in the box.
 function quickReplyText(text, draft) {
   const d = (draft || '').trim();
   return d ? text.trim() + '\n\n' + d : text.trim();
 }
 // The user's quick reply that nothing has answered yet: the last message of
-// the thread. Undo removes it.
+// the thread. Undo removes it; when it opened the thread, the thread goes too.
 function undoableQuickReply(c) {
   const last = c.thread[c.thread.length - 1];
   return last && !isAgent(last) && last.quickReply ? last : null;
