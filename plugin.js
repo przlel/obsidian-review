@@ -1511,9 +1511,11 @@ class ReviewPanel extends ItemView {
     if (!items.length) { list.createDiv({ cls: 'mdr-hint', text: this.filter === 'you' ? 'Nothing waits for you.' : 'No comments in this view.' }); return; }
     const leaf = plugin.app.workspace.getLeavesOfType('markdown').find(l => l.view.file && l.view.file.path === path);
     const cm = leaf && leaf.view.editor && leaf.view.editor.cm;
-    const resolved = cm ? plugin.resolvedFor(path, cm.state.doc) : [];
-    for (const c of items) {
-      const r = (resolved.find(x => x.c.id === c.id) || {}).r || { status: 'ok', start: c.anchor.lineHint, end: c.anchor.lineHint + (c.anchor.lineCount || 1) - 1 };
+    const resolved = new Map((cm ? plugin.resolvedFor(path, cm.state.doc) : []).map(x => [x.c.id, x.r]));
+    const place = c => resolved.get(c.id) || { status: 'ok', start: c.anchor.lineHint, end: c.anchor.lineHint + (c.anchor.lineCount || 1) - 1 };
+    // Cards follow the note from top to bottom, not the order of creation.
+    for (const c of orderByLine(items, c => place(c).start)) {
+      const r = place(c);
       const turn = turnOf(c);
       const card = list.createDiv('mdr-card mdr-card-' + turn + (startedByAgent(c) ? ' mdr-card-ask' : ''));
       const top = card.createDiv('mdr-card-top');
@@ -1623,4 +1625,4 @@ class ReviewSettingTab extends PluginSettingTab {
 module.exports = MdReviewPlugin;
 module.exports.default = MdReviewPlugin;
 // Pure helpers, exported for the Node tests in test/core.test.js.
-module.exports.core = { DEFAULT_QUICK_REPLIES, normalizeQuickReplies, restoreDefaultQuickReplies, quickReplyKind, quickRepliesFor, quickRepliesForNew, quickReplyText, undoableQuickReply, lastAgentId, resolveAnchor, blockEnd, resolveAll, headingPaths, buildAnchor, countOpen, isUnread, needsVerdict, needsCheck, turnOf, agentKind, startedByAgent, lastVerdict, pendingApply, nextStep, normalizeData, emptyData, diffParts, sidecarPath, assetsDir, imageExt, assetName };
+module.exports.core = { orderByLine, DEFAULT_QUICK_REPLIES, normalizeQuickReplies, restoreDefaultQuickReplies, quickReplyKind, quickRepliesFor, quickRepliesForNew, quickReplyText, undoableQuickReply, lastAgentId, resolveAnchor, blockEnd, resolveAll, headingPaths, buildAnchor, countOpen, isUnread, needsVerdict, needsCheck, turnOf, agentKind, startedByAgent, lastVerdict, pendingApply, nextStep, normalizeData, emptyData, diffParts, sidecarPath, assetsDir, imageExt, assetName };

@@ -236,6 +236,12 @@ t('turn: extra top-level keys are preserved after comments', () => {
 t('emptyData puts turn on line 3', () => {
   assert.strictEqual(JSON.stringify(emptyData('a.md'), null, 2).split('\n')[2], '  "turn": "user",');
 });
+t('orderByLine: note order, and file order on the same line', () => {
+  const { orderByLine } = main.core;
+  const items = [{ id: 'a', l: 40 }, { id: 'b', l: 7 }, { id: 'c', l: 40 }, { id: 'd', l: 12 }];
+  assert.deepStrictEqual(orderByLine(items, c => c.l).map(c => c.id), ['b', 'd', 'a', 'c']);
+  assert.deepStrictEqual(items.map(c => c.id), ['a', 'b', 'c', 'd']);
+});
 // ---------- quick replies ----------
 {
   const { DEFAULT_QUICK_REPLIES, normalizeQuickReplies, restoreDefaultQuickReplies, quickReplyKind, quickRepliesFor, quickRepliesForNew, quickReplyText, undoableQuickReply } = main.core;

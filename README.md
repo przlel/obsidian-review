@@ -30,7 +30,8 @@ leave your vault unless your agent sends them somewhere.
 
 - Comments on a line, a range of lines (drag the **+**) or a text selection.
 - Threads under the commented lines, inside the editor, with Markdown and pasted images.
-- A review panel with the threads grouped by turn: yours, the agent's, resolved.
+- A review panel with the threads grouped by turn: yours, the agent's, resolved; each group
+  follows the note from top to bottom.
 - Proposals with Accept / Reject, and **Send & Resolve** for "apply it, I trust you".
 - Quote replies: answer single points of a long agent message with the **❝ quote** button.
 - Quick replies: one-click answers such as **Need more context**, **Give options** or **Why?**

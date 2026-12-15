@@ -403,6 +403,11 @@ function nextStep(c, agent) {
   if (agentKind(c) === 'question') return `Question from ${agent} — answer it`;
   return 'Answered — reply or resolve';
 }
+// Threads in note order: by their current first line, top to bottom. Threads
+// on the same line keep the order of the file, which is the order of creation.
+function orderByLine(items, startOf) {
+  return items.map((c, i) => ({ c, i, at: startOf(c) })).sort((a, b) => a.at - b.at || a.i - b.i).map(x => x.c);
+}
 // ---------- quick replies ----------
 // A quick reply is a user-defined message sent with one click under a thread.
 // The agent reads it as a normal user message; `quickReply` on the message

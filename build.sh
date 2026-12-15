@@ -27,7 +27,7 @@ header() {
 # Node bundle of the pure core functions, for the MCP server and the tests (no Obsidian needed).
 {
   header
-  echo "module.exports = { DEFAULT_QUICK_REPLIES, normalizeQuickReplies, restoreDefaultQuickReplies, quickReplyKind, quickRepliesFor, quickRepliesForNew, quickReplyText, undoableQuickReply, lastAgentId, resolveAnchor, blockEnd, resolveAll, headingPaths, buildAnchor, countOpen, isUnread, needsVerdict, needsCheck, turnOf, agentKind, startedByAgent, lastVerdict, pendingApply, nextStep, normalizeData, emptyData, diffParts, sidecarPath, assetsDir, imageExt, assetName, blockId, bodyStart, windowText, isAgent, lastAgentIndex, newId, nowIso, diff_match_patch };"
+  echo "module.exports = { orderByLine, DEFAULT_QUICK_REPLIES, normalizeQuickReplies, restoreDefaultQuickReplies, quickReplyKind, quickRepliesFor, quickRepliesForNew, quickReplyText, undoableQuickReply, lastAgentId, resolveAnchor, blockEnd, resolveAll, headingPaths, buildAnchor, countOpen, isUnread, needsVerdict, needsCheck, turnOf, agentKind, startedByAgent, lastVerdict, pendingApply, nextStep, normalizeData, emptyData, diffParts, sidecarPath, assetsDir, imageExt, assetName, blockId, bodyStart, windowText, isAgent, lastAgentIndex, newId, nowIso, diff_match_patch };"
 } > "$DIST/core.js"
 cp "$SRC/manifest.json" "$SRC/styles.css" "$DIST/"
 echo "built $DIST"
