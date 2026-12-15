@@ -1,13 +1,7 @@
-// Run: node test/core.test.js  (after ./build.sh, which writes dist/main.js)
-const Module = require('module');
+// Run: node test/core.test.js  (after ./build.sh, which writes dist/core.js)
 const path = require('path');
 const assert = require('assert');
-const stub = { Plugin: class {}, ItemView: class {}, PluginSettingTab: class {}, Notice: class {}, MarkdownView: class {}, Setting: class {},
-  StateField: { define: () => ({}) }, StateEffect: { define: () => ({ of: v => v }) }, EditorState: {},
-  EditorView: {}, Decoration: {}, WidgetType: class {}, GutterMarker: class {}, gutter: () => ({}), showTooltip: {} };
-const orig = Module._load;
-Module._load = function (req, ...rest) { return ['obsidian', '@codemirror/state', '@codemirror/view'].includes(req) ? stub : orig.call(this, req, ...rest); };
-const main = require(path.join(__dirname, '../dist/main.js'));
+const main = { core: require(path.join(__dirname, '../dist/core.js')) };
 const { resolveAnchor, headingPaths, buildAnchor, countOpen, isUnread, needsVerdict, needsCheck, turnOf, startedByAgent, lastVerdict, pendingApply, nextStep, normalizeData, emptyData, diffParts, sidecarPath, assetsDir, imageExt, assetName, blockEnd, lastAgentId } = main.core;
 
 const doc = [

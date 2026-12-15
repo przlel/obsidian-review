@@ -1,0 +1,21 @@
+{
+  "vault": "~/Notes",
+  "cacheDir": "~/.cache/md-review-mcp",
+  "summaryHeadings": ["Summary", "In one minute"],
+  "exclude": [".obsidian/**", "**/_archive/**"],
+  "maxCards": 20,
+  "checks": [
+    {
+      "name": "lint",
+      "when": "projects/**/*.md",
+      "command": ["~/bin/check-note", "{note}"]
+    }
+  ],
+  "move": {
+    "command": ["~/bin/move-note", "{source}", "{destination}"],
+    "renameArgs": ["--rename", "{name}"]
+  },
+  "render": {
+    "command": ["~/bin/render-note", "{note}", "{outDir}"]
+  }
+}

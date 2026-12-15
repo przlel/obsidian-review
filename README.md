@@ -136,6 +136,15 @@ panel. The plugin writes `"turn": "agent"` on line 3 of the note's
 `.review.json`, where a waiting agent loop sees it with `head -3` and `grep`,
 runs the review, and hands the flag back as `"turn": "user"`.
 
+### MCP server for agents
+
+[`agent/mcp/`](agent/mcp/) holds an optional MCP server (Node.js, no dependencies) that
+gives an agent tools for reviewed notes: read a note with its threads inline, reply to and
+open threads, edit notes with exact replacements, and look up headings, labels and links.
+The server writes review files with the same rules as the plugin, so the agent never edits
+the JSON by hand. See [`agent/mcp/README.md`](agent/mcp/README.md) for setup and the tool
+list.
+
 ## Your first review
 
 1. Open a note and run the command **Start or stop review of this note**, or click the
@@ -182,17 +191,20 @@ verdicts and no prompt: you get plain comments that you open and resolve yoursel
 ## Development
 
 ```bash
-./build.sh              # builds dist/main.js, dist/manifest.json, dist/styles.css
-node test/core.test.js  # runs the tests against dist/main.js (needs Node.js)
+./build.sh   # builds dist/main.js, dist/core.js, dist/manifest.json, dist/styles.css
+# runs the core tests against dist/core.js, a load test of the plugin bundle dist/main.js
+# and the MCP server tests (needs Node.js)
+./build.sh && ( for t in test/core.test.js test/main-bundle.test.js test/mcp/*.test.js; do node "$t" || exit 1; done )
 ```
 
 The sources are plain JavaScript without a bundler: `build.sh` concatenates the vendored
-`diff-match-patch`, `core.js` and `plugin.js` into `main.js`. It refuses to build when
-`vendor/diff_match_patch.js` differs from the pinned SHA-256.
+`diff-match-patch`, `core.js` and `plugin.js` into `main.js`. It also writes `dist/core.js`,
+the same `diff-match-patch` and `core.js` as a Node module, which the tests and the MCP server
+load. It refuses to build when `vendor/diff_match_patch.js` differs from the pinned SHA-256.
 
 To release, set the same version in `manifest.json` and `versions.json`, commit, and push
 a tag equal to that version, without a `v` prefix (`0.1.1`, not `v0.1.1`). The GitHub
-workflow builds the plugin, runs the tests and drafts a release with the three files.
+workflow builds the plugin, runs the same test loop and drafts a release with the three files.
 
 ## License
 

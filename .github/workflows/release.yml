@@ -23,7 +23,7 @@ jobs:
       - name: Build
         run: ./build.sh
       - name: Test
-        run: node test/core.test.js
+        run: for t in test/core.test.js test/main-bundle.test.js test/mcp/*.test.js; do node "$t" || exit 1; done
       - name: Draft the release
         env:
           GH_TOKEN: ${{ github.token }}

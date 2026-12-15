@@ -1,6 +1,6 @@
 ---
 name: md-review
-description: Process review comments the user left on a Markdown note with the Obsidian "MD Review" plugin (stored in <note>.review.json next to the note) - answer in the threads, apply accepted changes, mark them addressed. Use when the user says "read the review of", "answer the review comments", "check the comments on the note", or pastes the plugin's "Copy prompt" text. Also use it to open question threads whenever a note you wrote holds questions the user must answer.
+description: Process review comments the user left on a Markdown note with the Obsidian "MD Review" plugin (stored in <note>.review.json next to the note) - answer in the threads, apply accepted changes, mark them addressed. Use when the user says "read the review of", "answer the review comments", "check the comments on the note", or pastes the plugin's "Copy prompt" text, or asks to watch a note ("watch the review"). Every pass ends by watching the note for the user's next "Finish review" hand-off. Also use it to open question threads whenever a note you wrote holds questions the user must answer.
 ---
 
 # MD Review — answer review comments
@@ -125,21 +125,29 @@ Tell the user in the conversation: which threads you answered, which changes you
 applied to the note (with line references), which proposals wait for a verdict and
 which questions you opened. The plugin shows the replies without a reload.
 
-## Waiting for the next hand-off (optional loop)
+## Watching for the next hand-off
 
-When the user asks you to watch a note, poll the turn flag instead of parsing
-the whole sidecar: line 3 of `<sidecar>` reads `"turn": "agent"` after the user
-clicks "Finish review — hand to agent".
+Every note you hand to the user is watched by default: after the hand-back of a pass
+(Step 4) and after opening threads (Step 5), start a watch on that note without asking.
+The user can also start one with "watch the review". The watch waits for the turn flag
+instead of parsing the whole sidecar: line 3 of `<sidecar>` reads `"turn": "agent"`
+after the user clicks "Finish review — hand to agent" in the plugin's panel.
 
-```bash
-while :; do sleep 5
-  head -3 "<sidecar>" | grep -q '"turn": "agent"' && <run Steps 1-6 for this note>
-done
-```
-
-The pass ends by writing `"turn": "user"` (Step 4), so the loop sleeps again on
-its own. When you are invoked normally (copied prompt, "read the review of…"),
-the flag does not gate you: process the review and hand it back the same way.
+1. Start the wait as a command that runs in the background, one per note; a note whose
+   watch still runs keeps it. When your harness wakes you as a background command exits
+   (Claude Code: Bash with `run_in_background: true`), the command is:
+   ```bash
+   until head -3 "<sidecar>" | grep -q '"turn": "agent"'; do sleep 5; done
+   ```
+2. While the watch runs, the user's messages come first: answer them as usual. A review
+   command (a copied prompt, "read the review of…") runs Steps 1–6 right away, without
+   waiting for the flag, and the watch keeps running.
+3. When the watch exits, run Steps 1–6 for that note. A pass you already did on the user's
+   command leaves the flag at `user`; then only start the watch again. Every pass ends
+   with `"turn": "user"` (Step 4), so the flag is down when the next watch starts.
+4. Start the watch again after each pass, until the user says to stop watching; then stop
+   its background command. Tell the user once per session which notes you watch and how
+   to stop it.
 
 ## Example
 

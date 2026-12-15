@@ -13,7 +13,7 @@ if [ "$(shasum -a 256 "$SRC/vendor/diff_match_patch.js" | cut -d" " -f1)" != "$D
   exit 1
 fi
 mkdir -p "$DIST"
-{
+header() {
   echo "'use strict';"
   echo "// MD Review plugin. Copyright 2026 Przemysław Lelakowski. Licensed under the Apache License 2.0;"
   echo "// it bundles diff-match-patch (Apache License 2.0). See LICENSE and NOTICE in the repository."
@@ -22,8 +22,13 @@ mkdir -p "$DIST"
   cat "$SRC/vendor/diff_match_patch.js"
   echo "return module.exports; })();"
   cat "$SRC/core.js"
-  cat "$SRC/plugin.js"
-} > "$DIST/main.js"
+}
+{ header; cat "$SRC/plugin.js"; } > "$DIST/main.js"
+# Node bundle of the pure core functions, for the MCP server and the tests (no Obsidian needed).
+{
+  header
+  echo "module.exports = { DEFAULT_QUICK_REPLIES, normalizeQuickReplies, restoreDefaultQuickReplies, quickReplyKind, quickRepliesFor, quickReplyText, undoableQuickReply, lastAgentId, resolveAnchor, blockEnd, resolveAll, headingPaths, buildAnchor, countOpen, isUnread, needsVerdict, needsCheck, turnOf, agentKind, startedByAgent, lastVerdict, pendingApply, nextStep, normalizeData, emptyData, diffParts, sidecarPath, assetsDir, imageExt, assetName, blockId, bodyStart, windowText, isAgent, lastAgentIndex, newId, nowIso, diff_match_patch };"
+} > "$DIST/core.js"
 cp "$SRC/manifest.json" "$SRC/styles.css" "$DIST/"
 echo "built $DIST"
 if [ $# -gt 0 ]; then
